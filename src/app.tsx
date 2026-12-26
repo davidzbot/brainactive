@@ -4,6 +4,7 @@ import Taro, { useLaunch } from '@tarojs/taro'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { getLang, setLang, getStorage, setStorage } from '@/utils/storage'
+import { initTheme } from '@/utils/theme'
 import { initAdMob } from '@/utils/ad'
 import { initializeBilling, refreshBillingEntitlement } from '@/utils/billing'
 import './styles/index.scss'
@@ -34,9 +35,17 @@ function App({ children }: { children?: React.ReactNode }) {
   const [currentPage, setCurrentPage] = useState(0)
 
   useEffect(() => {
+    initTheme()
+
     // Android Back Button handler
     if (Capacitor.isNativePlatform()) {
       const backSub = CapApp.addListener('backButton', () => {
+        // Give active pages (e.g. Quiz) a chance to intercept hardware back
+        const handler = (globalThis as any)._hardwareBackHandler
+        if (typeof handler === 'function' && handler()) {
+          return
+        }
+
         const now = Date.now()
         const pages = Taro.getCurrentPages()
         const currentRoute = pages[pages.length - 1]?.route
@@ -46,14 +55,22 @@ function App({ children }: { children?: React.ReactNode }) {
             CapApp.exitApp()
           } else {
             lastBackPress = now
-            Taro.showToast({ title: 'Press Back again to close the app', icon: 'none', duration: 2000 })
+            const isZh = getLang() === 'zh'
+            Taro.showToast({
+              title: isZh ? '再按一次返回键退出应用' : 'Press Back again to exit',
+              icon: 'none',
+              duration: 2000
+            })
           }
         } else {
           Taro.navigateBack()
         }
       })
       const appStateSub = CapApp.addListener('appStateChange', ({ isActive }) => {
-        if (isActive) refreshBillingEntitlement()
+        if (isActive) {
+          initTheme()
+          refreshBillingEntitlement()
+        }
       })
 
       return () => {
@@ -64,7 +81,9 @@ function App({ children }: { children?: React.ReactNode }) {
   }, [])
 
   useLaunch(() => {
-    const savedLang = getLang()
+    initTheme()
+
+    const savedLang = getStorage('lang')
     if (!savedLang) {
       try {
         const sysLang = Taro.getSystemInfoSync().language || ''

@@ -50,7 +50,7 @@ export function unlockAllModes(): void {
 }
 
 export function getDailyUsage(mode: string): number {
-  const usage = getStorage('daily_usage') || {}
+  const usage = getStorage('legacy_task_daily_usage') || {}
   const today = formatDate(new Date())
   if (usage.date !== today) {
     return 0
@@ -59,7 +59,7 @@ export function getDailyUsage(mode: string): number {
 }
 
 export function incrementDailyUsage(mode: string): void {
-  const usage = getStorage('daily_usage') || {}
+  const usage = getStorage('legacy_task_daily_usage') || {}
   const today = formatDate(new Date())
   if (usage.date !== today) {
     usage.date = today
@@ -69,7 +69,7 @@ export function incrementDailyUsage(mode: string): void {
     usage.pro = 0
   }
   usage[mode] = (usage[mode] || 0) + 1
-  setStorage('daily_usage', usage)
+  setStorage('legacy_task_daily_usage', usage)
 }
 
 export function canPlayMode(mode: string): boolean {

@@ -2,18 +2,20 @@ import React, { useState, useEffect } from 'react'
 import { View, Text, Button } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { getCollectedQuestions, removeCollectedQuestion } from '@/utils/storage'
+import { localizeTopic, localizeLevel } from '@/utils/topics'
 
 interface CollectionTabProps {
   lang: 'en' | 'zh'
+  refreshKey?: number
 }
 
-export default function CollectionTab({ lang }: CollectionTabProps) {
+export default function CollectionTab({ lang, refreshKey = 0 }: CollectionTabProps) {
   const [items, setItems] = useState<any[]>([])
 
   useEffect(() => {
     const list = getCollectedQuestions()
     setItems(list || [])
-  }, [])
+  }, [refreshKey])
 
   const openQuestion = (q: any) => {
     Taro.navigateTo({
@@ -74,8 +76,8 @@ export default function CollectionTab({ lang }: CollectionTabProps) {
         {items.map((item, idx) => (
           <View key={item.id || idx} className="collection-card" onClick={() => openQuestion(item)}>
             <View className="card-top">
-              <Text className="card-topic">{item.topic || (lang === 'zh' ? '思维推理' : 'Reasoning')}</Text>
-              <Text className="card-level">{item.level || (lang === 'zh' ? '思考' : 'Think')}</Text>
+              <Text className="card-topic">{localizeTopic(item.topic || item.domain, lang)}</Text>
+              <Text className="card-level">{localizeLevel(item.level, lang)}</Text>
               <View className="card-remove" onClick={(e) => handleRemove(item, e)}>
                 <Text className="card-remove-icon">✕</Text>
               </View>

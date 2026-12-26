@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { View, Text, Button, ScrollView } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
+import { Capacitor } from '@capacitor/core'
 import {
   isPro,
   getProExpiry,
@@ -93,6 +94,7 @@ const i18n = {
     annual_plan: 'Annual Pro Pass',
     annual_price: PLAN_PRICES.yearly,
     annual_desc: 'Best Value · S$2.50/mo · Unlimited Practice',
+    annual_desc_play: 'Best Value · Billed annually · Unlimited Practice',
     monthly_plan: 'Monthly Pro Pass',
     monthly_price: PLAN_PRICES.monthly,
     monthly_desc: 'Flexible monthly access · Cancel anytime',
@@ -106,10 +108,12 @@ const i18n = {
     period_month: '/mo',
     practice_lock: 'Target specific reasoning domains and challenge levels with full access.',
     stats_lock: 'Unlock topic mastery insights and progress tracking.',
+    collection_lock: 'Save tricky questions and revisit them anytime with full access.',
     processing: 'Processing...',
     activated: 'Pro Activated! 👑',
     checking: 'Checking Google Play...',
-    checked: 'Subscriptions checked!'
+    checked: 'Subscriptions checked!',
+    restore_android_only: 'Google Play restore is available in the Android app.'
 
   },
   zh: {
@@ -117,52 +121,55 @@ const i18n = {
     tab_practice: '思维挑战',
     tab_analysis: '学习统计',
     tab_collection: '收藏夹',
-    tab_sub: '会员特权',
+    tab_sub: '会员中心',
     practice_title: '针对性训练',
-    practice_desc: '针对特定思维模块和难度进行强化突破。',
+    practice_desc: '针对特定思维领域和难度等级进行强化突破。',
     grade: '难度等级',
     topic: '思维领域',
     q_count: '题目数量',
     start_quest: '开始练习',
     stats_overall: '综合正确率',
     stats_practiced: '已完成题目',
-    subject_stats: '知识点掌握',
+    subject_stats: '领域掌握度',
     weak_topics: '需要加强的领域',
-    redo_wrong: '重练错题 ({{count}})',
+    redo_wrong: '复习错题 ({{count}})',
     accuracy_label: '正确率',
     status_title: '会员状态',
-    pro_active_sub: '🚀 Pro 已开启 — 全部特权已解锁！',
+    pro_active_sub: 'Pro 会员已激活 · 畅享全部练习',
     pro_active_ref: '🎁 推荐奖励带来的 Pro 权限！',
     pro_inactive: '普通学员',
-    valid_until: '有效期至: {{date}}',
+    valid_until: '有效期至：{{date}}',
     days_remaining: '剩余 {{count}} 天',
     referral_promo_title: '分享给亲友',
     referral_promo_subtitle: '喜欢 BrainActive？分享给喜欢思维挑战的亲友们吧。',
     go_referral: '立即分享',
-    locked_instantly: '立即解锁无限思维训练与战力分析',
-    unlock_pro_overlay: '开启 Pro 会员',
-    paywall_title: '开启新加坡小三思维进阶 Pro 🚀',
-    paywall_subtitle: '无限挑战名校思维题与 AI 导师专属辅导',
+    locked_instantly: '解锁无限练习与学习统计',
+    unlock_pro_overlay: '升级 Pro',
+    paywall_title: '升级 BrainActive Pro 🚀',
+    paywall_subtitle: '无限挑战思维好题与 AI 导师分步辅导',
     annual_plan: 'Pro 年度会员',
     annual_price: PLAN_PRICES.yearly,
-    annual_desc: '超值特惠 · 仅合 S$2.50/月 · 无限练习',
+    annual_desc: '超值推荐 · 约 S$2.50/月 · 无限练习',
+    annual_desc_play: '超值推荐 · 按年计费 · 无限练习',
     monthly_plan: 'Pro 月度会员',
     monthly_price: PLAN_PRICES.monthly,
     monthly_desc: '灵活按月订阅 · 可随时取消',
     best_value: '超值推荐',
-    btn_get_pro: '开启 Pro 特权',
+    btn_get_pro: '升级 Pro',
     reset: '重置选项',
     restore_purchase: '恢复购买',
-    restore_desc: '更换手机或重新安装？点击此处快速恢复您的 Pro 权益。',
+    restore_desc: '更换手机或重新安装？点击此处恢复你的 Pro 权益。',
     billing_note: '订阅由 Google Play 安全管理，可随时在 Play 商店取消或调整订阅。',
     period_year: '/年',
     period_month: '/月',
     practice_lock: '解锁全部思维领域和挑战难度，进行针对性训练。',
     stats_lock: '解锁领域掌握度分析与学习进度追踪。',
+    collection_lock: '收藏难题与好题，随时回来重温巩固。',
     processing: '正在处理…',
     activated: 'Pro 已激活！👑',
     checking: '正在检查 Google Play…',
-    checked: '订阅状态已检查！'
+    checked: '订阅状态已检查！',
+    restore_android_only: '请在 Android 应用内恢复 Google Play 订阅。'
   }
 }
 
@@ -189,6 +196,7 @@ export default function ProPage() {
   const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'monthly'>('yearly')
   const [playPrices, setPlayPrices] = useState<{ yearly: string | null; monthly: string | null } | null>(null)
   const [pickerOpen, setPickerOpen] = useState<null | 'topic' | 'level' | 'count'>(null)
+  const [collectionRefreshKey, setCollectionRefreshKey] = useState(0)
 
   // Dynamic available levels based on topic (follow MathHero)
   const availableLevels = useMemo(() => {
@@ -205,19 +213,25 @@ export default function ProPage() {
   const availableForCurrent = (AVAILABLE_MAP[selectedTopic]?.[selectedLevel] ?? 0)
 
   const refreshState = () => {
+    const currentLang = (getLang() || 'en') as 'en' | 'zh'
     const active = isPro()
     setProActive(active)
     const expStr = getProExpiry() || getSubscriptionExpiry()
     if (expStr) {
       const expDate = new Date(expStr)
-      setExpiryText(expDate.toLocaleDateString())
+      setExpiryText(expDate.toLocaleDateString(currentLang === 'zh' ? 'zh-SG' : 'en-SG'))
       const diff = Math.max(0, Math.ceil((expDate.getTime() - Date.now()) / (1000 * 3600 * 24)))
       setDaysLeft(diff)
+    } else {
+      setExpiryText('')
+      setDaysLeft(0)
     }
   }
 
   useDidShow(() => {
-    setLang((getLang() || 'en') as 'en' | 'zh')
+    const currentLang = (getLang() || 'en') as 'en' | 'zh'
+    setLang(currentLang)
+    setCollectionRefreshKey(k => k + 1)
     refreshState()
     initializeBilling()
       .then(() => getSubscriptionPrices())
@@ -232,7 +246,7 @@ export default function ProPage() {
             if (data.pro_expiry) {
               setProExpiry(data.pro_expiry)
               const expDate = new Date(data.pro_expiry)
-              setExpiryText(expDate.toLocaleDateString())
+              setExpiryText(expDate.toLocaleDateString(currentLang === 'zh' ? 'zh-SG' : 'en-SG'))
               const diff = Math.max(0, Math.ceil((expDate.getTime() - Date.now()) / (1000 * 3600 * 24)))
               setDaysLeft(diff)
             }
@@ -387,6 +401,10 @@ export default function ProPage() {
   }
 
   const handleRestore = async () => {
+    if (!Capacitor.isNativePlatform()) {
+      Taro.showToast({ title: t.restore_android_only, icon: 'none' })
+      return
+    }
     Taro.showLoading({ title: t.checking })
     try {
       const restored = await restoreBillingPurchases()
@@ -402,13 +420,13 @@ export default function ProPage() {
     }
   }
 
-  const ProLockOverlay = ({ feature }: { feature: string }) => (
+  const ProLockOverlay = ({ feature }: { feature: 'practice' | 'stats' | 'collection' }) => (
     <View className="pro-feature-overlay" onClick={() => setActiveTab(3)}>
       <View className="lock-content">
         <Text className="lock-emoji">👑</Text>
         <Text className="lock-title">{t.locked_instantly}</Text>
         <Text className="lock-desc">
-          {feature === 'practice' ? t.practice_lock : t.stats_lock}
+          {feature === 'practice' ? t.practice_lock : feature === 'collection' ? t.collection_lock : t.stats_lock}
         </Text>
         <Button className="btn-unlock-preview">{t.unlock_pro_overlay}</Button>
       </View>
@@ -512,7 +530,7 @@ export default function ProPage() {
         {activeTab === 2 && (
           <View className={`collection-tab ${!proActive ? 'is-locked' : ''}`}>
             {!proActive && <ProLockOverlay feature="collection" />}
-            <CollectionTab lang={lang} />
+            <CollectionTab lang={lang} refreshKey={collectionRefreshKey} />
           </View>
         )}
 
@@ -528,7 +546,7 @@ export default function ProPage() {
                 <Text className="status-title-text">
                   {proActive ? t.pro_active_sub : t.pro_inactive}
                 </Text>
-                {proActive && (
+                {proActive && expiryText && (
                   <View className="status-details">
                     <Text className="expiry-text">
                       {t.valid_until.replace('{{date}}', expiryText)}
@@ -574,7 +592,7 @@ export default function ProPage() {
                     <Text className="plan-name">{t.annual_plan}</Text>
                     <Text className="plan-price-tag">{playPrices?.yearly || t.annual_price}<Text className="period">{t.period_year}</Text></Text>
                   </View>
-                  <Text className="plan-desc">{t.annual_desc}</Text>
+                  <Text className="plan-desc">{playPrices?.yearly ? t.annual_desc_play : t.annual_desc}</Text>
                 </View>
 
                 {/* Monthly Plan Card */}
@@ -621,14 +639,11 @@ export default function ProPage() {
         <View className="picker-overlay" onClick={() => setPickerOpen(null)}>
           <View className="picker-sheet" onClick={(e: any) => e.stopPropagation()}>
             <View className="picker-sheet-header">
-              <Text className="picker-cancel" onClick={() => setPickerOpen(null)}>
-                {lang === 'zh' ? '取消' : 'Cancel'}
-              </Text>
               <Text className="picker-title">
                 {pickerOpen === 'topic' ? t.topic : pickerOpen === 'level' ? t.grade : t.q_count}
               </Text>
               <Text className="picker-confirm" onClick={() => setPickerOpen(null)}>
-                {lang === 'zh' ? '确定' : 'Confirm'}
+                {lang === 'zh' ? '关闭' : 'Close'}
               </Text>
             </View>
             <ScrollView scrollY className="picker-options">

@@ -237,23 +237,30 @@ export default function TrainingPage() {
       let n3 = isPro ? Math.floor(Math.random() * 90 + 10) : 0
       const op1 = Math.random() > 0.5 ? '+' : '-'
       const op2 = Math.random() > 0.5 ? '+' : '-'
+      if (op1 === '-' && n2 > n1) {
+        const tmp = n1; n1 = n2; n2 = tmp
+      }
       let result = op1 === '+' ? n1 + n2 : n1 - n2
       const targets: TaskItem[] = [{ display: String(n1), _key: 'n1' }, { display: String(n2), _key: 'n2' }]
+      let finalOp2 = op2
       if (isPro) {
-        result = op2 === '+' ? result + n3 : result - n3
+        if (finalOp2 === '-' && n3 >= result) finalOp2 = '+'
+        result = finalOp2 === '+' ? result + n3 : result - n3
         targets.push({ display: String(n3), _key: 'n3' })
       }
-      let optVals = [result]
-      while(optVals.length < 6) {
-        let d = result + (Math.floor(Math.random() * (isPro ? 100 : 40)) - (isPro ? 50 : 20))
+      const optVals = [result]
+      let guard = 0
+      while (optVals.length < 6 && guard < 100) {
+        guard += 1
+        const d = result + (Math.floor(Math.random() * (isPro ? 100 : 40)) - (isPro ? 50 : 20))
         if (!optVals.includes(d) && d > 0) optVals.push(d)
         if (optVals.length >= 6) break
-        let r = Math.floor(Math.random() * (isPro ? 2000 : 150)) + 1
+        const r = Math.floor(Math.random() * (isPro ? 2000 : 150)) + 1
         if (!optVals.includes(r)) optVals.push(r)
       }
       setTargetArray(targets)
       setOptions(shuffle(optVals).map((o: number) => ({ display: String(o), _key: String(o) })))
-      setMathProblem({ op: isPro ? `${n1} ${op1} ${n2} ${op2} ${n3}` : `${n1} ${op1} ${n2}`, res: result })
+      setMathProblem({ op: isPro ? `${n1} ${op1} ${n2} ${finalOp2} ${n3}` : `${n1} ${op1} ${n2}`, res: result })
       setSequenceMode(false)
     } else {
       const n = Math.floor(Math.random() * 900 + 100)

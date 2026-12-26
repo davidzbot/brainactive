@@ -12,6 +12,7 @@ import {
 } from '@/config/monetization'
 import { syncBrainActivePurchaseEntitlement } from './request'
 import {
+  getLang,
   getStorage,
   getSubscriptionActive,
   getSubscriptionExpiry,
@@ -291,13 +292,29 @@ export async function restoreBillingPurchases(): Promise<boolean> {
 }
 
 export async function purchaseSubscription(plan: 'yearly' | 'monthly') {
-  if (!Capacitor.isNativePlatform()) return { isError: true, message: 'Google Play subscriptions are available in the Android app.' }
-  if (!await initializeBilling()) return { isError: true, message: 'Google Play billing is unavailable.' }
+  const isZh = getLang() === 'zh'
+  if (!Capacitor.isNativePlatform()) {
+    return {
+      isError: true,
+      message: isZh ? '请在 Android 应用内使用 Google Play 订阅。' : 'Google Play subscriptions are available in the Android app.'
+    }
+  }
+  if (!await initializeBilling()) {
+    return {
+      isError: true,
+      message: isZh ? '暂时无法连接 Google Play 支付服务。' : 'Google Play billing is unavailable.'
+    }
+  }
   setStorage('last_purchase_plan', plan)
   const product = CdvPurchase.store.get(SUBSCRIPTION_PRODUCT_ID, Platform.GOOGLE_PLAY)
   const offerId = SUBSCRIPTION_OFFERS[plan]
   const offer = product?.getOffer(offerId)
-  if (!offer) return { isError: true, message: 'This subscription plan is not available yet.' }
+  if (!offer) {
+    return {
+      isError: true,
+      message: isZh ? '该订阅方案暂不可用，请稍后再试。' : 'This subscription plan is not available yet.'
+    }
+  }
   const wait = waitForNativePurchaseUpdate(nativePurchaseEventVersion)
   try {
     const result = await offer.order()

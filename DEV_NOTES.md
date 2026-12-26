@@ -19,8 +19,8 @@ Centralized in `src/config/share.ts` for zero-code message updates.
 - **Purpose**: Reserved for future custom landing page/PWA.
 
 ### Shared Text Templates
-- **English**: "Train your brain daily with BrainActive. Stay sharp and focused."
-- **Chinese**: "每天训练大脑，保持清晰思维。"
+- **English**: "Train Singapore P3 high-ability thinking skills daily with BrainActive."
+- **Chinese**: "用 BrainActive 每天锻炼新加坡小学三年级高能力思维。"
 
 ## UI/UX Design Standards (Professional Dark Theme)
 - **Accessibility**: Optimized for older users with significantly enlarged font sizes and high contrast.

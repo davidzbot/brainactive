@@ -2,11 +2,11 @@ export const SHARE_CONFIG = {
   url: "https://play.google.com/store/apps/details?id=com.brainactive.app",
   en: {
     title: "BrainActive",
-    text: "Train your brain daily with BrainActive. Stay sharp and focused.",
+    text: "Train Singapore P3 high-ability thinking skills daily with BrainActive.",
   },
   zh: {
-    title: "大脑每日练",
-    text: "每天训练大脑，保持清晰思维。",
+    title: "BrainActive",
+    text: "用 BrainActive 每天锻炼新加坡小学三年级高能力思维。",
   }
 };
 

@@ -14,8 +14,8 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   margin: 0;
   padding: 0;
-  background-color: $bg-light;
-  color: $text-main;
+  background-color: var(--bg-color);
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   width: 100%;
   height: 100%;
@@ -32,7 +32,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: $bg-white;
+  background-color: var(--bg-color);
   z-index: 9999;
   display: flex;
   flex-direction: column;
@@ -43,8 +43,8 @@ body {
 .loading-spinner {
   width: 80rpx;
   height: 80rpx;
-  border: 6rpx solid rgba(56, 189, 248, 0.1);
-  border-top-color: $primary-color;
+  border: 6rpx solid rgba(2, 132, 199, 0.15);
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 24rpx;
@@ -56,7 +56,7 @@ body {
 
 .loading-text {
   font-size: $font-size-body;
-  color: $text-muted;
+  color: var(--text-muted);
 }
 
 /* Button Reset */

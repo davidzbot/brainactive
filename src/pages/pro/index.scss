@@ -597,6 +597,9 @@
   .subj-count {
     font-size: 18px;
     color: #64748b;
+
+    body.dark &,
+    page.dark & { color: #94a3b8; }
   }
 
   .subj-acc-v2 {
@@ -632,10 +635,19 @@
   border-radius: 14px;
   cursor: pointer;
 
+  body.dark &,
+  page.dark & {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: #f59e0b;
+  }
+
   .redo-text {
     font-size: 20px;
     font-weight: 800;
     color: #b45309;
+
+    body.dark &,
+    page.dark & { color: #fde68a; }
   }
 }
 
@@ -672,6 +684,9 @@
     font-size: 20px;
     font-weight: 800;
     color: #0284c7;
+
+    body.dark &,
+    page.dark & { color: #38bdf8; }
   }
 }
 
@@ -710,6 +725,9 @@
       font-size: 20px;
       font-weight: 800;
       color: #0284c7;
+
+      body.dark &,
+      page.dark & { color: #38bdf8; }
     }
 
     .card-level {
@@ -745,6 +763,9 @@
       font-size: 20px;
       font-weight: 800;
       color: #2563eb;
+
+      body.dark &,
+      page.dark & { color: #60a5fa; }
     }
   }
 }
@@ -805,6 +826,9 @@
     .expiry-text {
       font-size: 20px;
       color: #64748b;
+
+      body.dark &,
+      page.dark & { color: #94a3b8; }
     }
 
     .days-remaining-badge {
@@ -813,10 +837,19 @@
       padding: 3px 10px;
       border-radius: 10px;
 
+      body.dark &,
+      page.dark & {
+        background: rgba(56, 189, 248, 0.16);
+        border-color: #38bdf8;
+      }
+
       .days-text {
         font-size: 18px;
         font-weight: 800;
         color: #0284c7;
+
+        body.dark &,
+        page.dark & { color: #7dd3fc; }
       }
     }
   }
@@ -830,6 +863,13 @@
   box-shadow: 0 4px 14px rgba(245, 158, 11, 0.15);
   cursor: pointer;
 
+  body.dark &,
+  page.dark & {
+    background: linear-gradient(135deg, #2a200b 0%, #3d2c0d 100%);
+    border-color: #d97706;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  }
+
   .referral-promo-header {
     display: flex;
     justify-content: space-between;
@@ -842,6 +882,9 @@
     color: #b45309;
     display: block;
     margin-bottom: 4px;
+
+    body.dark &,
+    page.dark & { color: #fde68a; }
   }
 
   .referral-promo-subtitle {
@@ -849,6 +892,9 @@
     color: #92400e;
     line-height: 1.3;
     display: block;
+
+    body.dark &,
+    page.dark & { color: #fcd34d; }
   }
 
   .referral-promo-btn-text {
@@ -857,6 +903,9 @@
     color: #b45309;
     white-space: nowrap;
     padding-left: 12px;
+
+    body.dark &,
+    page.dark & { color: #fbbf24; }
   }
 }
 
@@ -950,10 +999,16 @@
       font-weight: 900;
       color: #0284c7;
 
+      body.dark &,
+      page.dark & { color: #38bdf8; }
+
       .period {
         font-size: 20px;
         color: #64748b;
         font-weight: 700;
+
+        body.dark &,
+        page.dark & { color: #94a3b8; }
       }
     }
   }
@@ -1007,6 +1062,9 @@
     cursor: pointer;
     display: inline-block;
     margin-bottom: 12px;
+
+    body.dark &,
+    page.dark & { color: #38bdf8; }
   }
 
   .billing-note-text {
@@ -1014,6 +1072,9 @@
     color: #64748b;
     line-height: 1.5;
     display: block;
+
+    body.dark &,
+    page.dark & { color: #94a3b8; }
   }
 }
 
@@ -1102,14 +1163,19 @@
   border-bottom: 1.5px solid #e2e8f0;
   body.dark &, page.dark & { border-bottom-color: #334155; }
 }
-.picker-cancel, .picker-confirm {
+.picker-confirm {
   font-size: 24px;
   font-weight: 800;
   color: #64748b;
   cursor: pointer;
   body.dark &, page.dark & { color: #94a3b8; }
 }
-.picker-confirm { color: #059669; }
+.picker-confirm {
+  color: #059669;
+
+  body.dark &,
+  page.dark & { color: #34d399; }
+}
 .picker-title {
   font-size: 26px;
   font-weight: 900;
@@ -1126,9 +1192,12 @@
   justify-content: space-between;
   padding: 18px 24px;
   cursor: pointer;
-  &:active { background: #f0fdf4; }
+  &:active {
+    background: #f0fdf4;
+    body.dark &, page.dark & { background: #0f2e1f; }
+  }
   &.selected { background: #ecfdf5; }
-  body.dark &.selected { background: #064e3b; }
+  body.dark &.selected, page.dark &.selected { background: #064e3b; }
 }
 .picker-option-text {
   font-size: 26px;
@@ -1225,9 +1294,17 @@
     cursor: pointer;
     box-shadow: 0 6px 0 #cbd5e1;
     transition: all 0.2s ease;
-    body.dark &, page.dark & { background: #1e293b; border-color: #334155; }
+    body.dark &, page.dark & { background: #1e293b; border-color: #334155; box-shadow: 0 6px 0 #0f172a; }
     &:active { transform: scale(0.92); }
-    .bottom-home-icon { font-size: 42px; font-weight: 900; color: #059669; line-height: 1; }
+    .bottom-home-icon {
+      font-size: 42px;
+      font-weight: 900;
+      color: #059669;
+      line-height: 1;
+
+      body.dark &,
+      page.dark & { color: #34d399; }
+    }
   }
 }
 

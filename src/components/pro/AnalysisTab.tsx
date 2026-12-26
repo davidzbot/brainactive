@@ -1,5 +1,6 @@
 import React from 'react'
 import { View, Text, Button } from '@tarojs/components'
+import { localizeTopic } from '@/utils/topics'
 
 interface AnalysisTabProps {
   stats: {
@@ -78,18 +79,18 @@ export default function AnalysisTab({
         <View className="summary-card-v2">
           <Text className="card-label">{t.stats_practiced}</Text>
           <Text className="card-value">{stats.totalQuests}</Text>
-          <Text className="card-sub-label">{lang === 'zh' ? '累计练习' : 'Questions Solved'}</Text>
+          <Text className="card-sub-label">{lang === 'zh' ? '累计完成' : 'Total Completed'}</Text>
         </View>
 
         <View className="summary-card-v2">
           <Text className="card-label">{lang === 'zh' ? '最强领域' : 'Strongest Topic'}</Text>
-          <Text className="card-value-small">{stats.strongestSubject.name || (lang === 'zh' ? '思维推理' : 'Reasoning')}</Text>
+          <Text className="card-value-small">{localizeTopic(stats.strongestSubject.name, lang)}</Text>
           <Text className="card-sub-label">{stats.strongestSubject.avg}% {t.accuracy_label}</Text>
         </View>
 
         <View className="summary-card-v2">
           <Text className="card-label">{lang === 'zh' ? '有待加强' : 'Needs Practice'}</Text>
-          <Text className="card-value-small">{stats.weakestTopic.topic || stats.weakestTopic.name || (lang === 'zh' ? '综合思维' : 'General')}</Text>
+          <Text className="card-value-small">{localizeTopic(stats.weakestTopic.topic || stats.weakestTopic.name, lang)}</Text>
           <Text className="card-sub-label" style={{ color: '#ef4444' }}>
             {stats.weakestTopic.avg}% {t.accuracy_label}
           </Text>
@@ -147,7 +148,7 @@ export default function AnalysisTab({
               onClick={() => startPracticeWithFilters(s.filters)}
             >
               <View className="subject-info-v2">
-                <Text className="subj-name">{s.name}</Text>
+                <Text className="subj-name">{localizeTopic(s.name, lang)}</Text>
                 <Text className="subj-count">{s.count} {questionUnit}</Text>
               </View>
               <View className="subj-acc-v2">
@@ -181,7 +182,7 @@ export default function AnalysisTab({
             {stats.focusAreas.map((a, i) => (
               <View key={i} className="weak-row-v2" onClick={() => startPracticeWithFilters(a.filters)}>
                 <View className="weak-info-v2">
-                  <Text className="weak-name">{a.name}</Text>
+                  <Text className="weak-name">{localizeTopic(a.name, lang)}</Text>
                   <Text className="weak-acc">{a.avg}% {t.accuracy_label}</Text>
                 </View>
                 <View className="weak-bar-mini">
@@ -204,8 +205,8 @@ export default function AnalysisTab({
             {stats.recentSessions.map((h: any, i: number) => (
               <View key={i} className="recent-row">
                 <View className="recent-info">
-                  <Text className="recent-topic">{h.topic || (lang === 'zh' ? '综合' : 'General')}</Text>
-                  <Text className="recent-date">{h.date ? new Date(h.date).toLocaleDateString() : ''}</Text>
+                  <Text className="recent-topic">{localizeTopic(h.topic || 'General', lang)}</Text>
+                  <Text className="recent-date">{h.date ? new Date(h.date).toLocaleDateString(lang === 'zh' ? 'zh-SG' : 'en-SG') : ''}</Text>
                 </View>
                 <View className="recent-score" style={{ backgroundColor: getMetricColor(h.total ? Math.round((h.score / h.total) * 100) : 0) + '18', borderColor: getMetricColor(h.total ? Math.round((h.score / h.total) * 100) : 0) }}>
                   <Text className="recent-score-text" style={{ color: getMetricColor(h.total ? Math.round((h.score / h.total) * 100) : 0) }}>{h.score}/{h.total}</Text>

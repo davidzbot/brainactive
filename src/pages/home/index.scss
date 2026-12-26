@@ -98,6 +98,9 @@ page.dark .home-viewport {
   font-size: 20px;
   font-weight: 700;
   color: #0284c7;
+
+  body.dark &,
+  page.dark & { color: #38bdf8; }
 }
 
 .swipe-hint-arrow {
@@ -110,6 +113,9 @@ page.dark .home-viewport {
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
+
+  body.dark &,
+  page.dark & { color: #38bdf8; }
 
   &.left { left: -24px; }
   &.right { right: -24px; }
@@ -167,14 +173,15 @@ page.dark .home-viewport {
 
 .top-school-badge {
   background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
-  padding: 8px 24px;
+  padding: 8px 20px;
   border-radius: 14px;
   border: 2px solid rgba(255, 255, 255, 0.3);
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.25);
   z-index: 10;
-  max-width: 100%;
+  max-width: calc(100% - 144px);
   box-sizing: border-box;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  text-align: center;
 }
 
 .badge-text {
@@ -460,12 +467,45 @@ page.dark .home-viewport {
 }
 
 .streak-goal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
   text-align: center;
 
   .streak-goal-text {
     font-size: 20px;
     font-weight: 700;
-    color: #d97706;
+    color: #b45309;
+
+    body.dark &,
+    page.dark & { color: #fbbf24; }
+  }
+}
+
+.streak-share-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1.5px solid #f59e0b;
+  cursor: pointer;
+
+  body.dark &,
+  page.dark & {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: #fbbf24;
+  }
+
+  &:active { transform: scale(0.95); }
+
+  .streak-share-pill-text {
+    font-size: 18px;
+    font-weight: 800;
+    color: #92400e;
+
+    body.dark &,
+    page.dark & { color: #fde68a; }
   }
 }
 
@@ -625,6 +665,28 @@ page.dark .home-viewport {
   color: #7c3aed;
 }
 
+.daily5-share-cta {
+  margin-top: 12px;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+
+  &:active {
+    transform: scale(0.97);
+    background: rgba(255, 255, 255, 0.26);
+  }
+}
+
+.daily5-share-cta-text {
+  font-size: 23px;
+  font-weight: 800;
+  color: #ffffff;
+  display: block;
+}
+
 /* =========================================================
    PRO CTA CARD
    ========================================================= */
@@ -750,6 +812,9 @@ page.dark .home-viewport {
   font-size: 18px;
   color: #ea580c;
   margin-top: 2px;
+
+  body.dark &,
+  page.dark & { color: #fed7aa; }
 }
 
 /* Extra Practice Card */
@@ -803,6 +868,9 @@ page.dark .home-viewport {
   font-size: 18px;
   color: #0284c7;
   margin-top: 2px;
+
+  body.dark &,
+  page.dark & { color: #bae6fd; }
 }
 
 .extra-practice-start-btn {
@@ -861,6 +929,28 @@ page.dark .home-viewport {
   font-size: 18px;
   color: #16a34a;
   margin-top: 2px;
+  line-height: 1.35;
+
+  body.dark &,
+  page.dark & { color: #bbf7d0; }
+}
+
+.invite-friends-cta-pill {
+  flex-shrink: 0;
+  background: #16a34a;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.28);
+
+  body.dark &,
+  page.dark & { background: #15803d; }
+
+  .invite-friends-cta-text {
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    white-space: nowrap;
+  }
 }
 
 /* Tips Section */
@@ -979,6 +1069,9 @@ page.dark .home-viewport {
   color: #64748b;
   text-align: center;
   overflow-wrap: anywhere;
+
+  body.dark &,
+  page.dark & { color: #94a3b8; }
 }
 
 .website-link {
@@ -991,6 +1084,9 @@ page.dark .home-viewport {
   color: #0284c7;
   text-decoration: underline;
   overflow-wrap: anywhere;
+
+  body.dark &,
+  page.dark & { color: #38bdf8; }
 }
 
 .footer-spacer {

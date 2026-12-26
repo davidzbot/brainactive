@@ -169,8 +169,17 @@ export interface StreakState {
   lastActiveDate: string
 }
 
+export function getStreakState(): StreakState {
+  return getStorage('streak_state') || { streak: 0, lastActiveDate: '' }
+}
+
+export function isStreakActiveToday(): boolean {
+  const state = getStreakState()
+  return Boolean(state.lastActiveDate && state.lastActiveDate === getLogicalSgtDay())
+}
+
 export function getStreak(): number {
-  const state: StreakState = getStorage('streak_state') || { streak: 0, lastActiveDate: '' }
+  const state: StreakState = getStreakState()
   const today = getLogicalSgtDay()
   if (!state.lastActiveDate) return 0
   
@@ -350,4 +359,19 @@ export function getLang(): 'en' | 'zh' {
 
 export function setLang(lang: 'en' | 'zh'): void {
   setStorage('lang', lang)
+}
+
+// -------------------------------------------------------------
+// Theme (System / Light / Dark)
+// -------------------------------------------------------------
+export type ThemeMode = 'system' | 'light' | 'dark'
+
+export function getTheme(): ThemeMode {
+  const saved = getStorage('theme')
+  if (saved === 'light' || saved === 'dark' || saved === 'system') return saved
+  return 'system'
+}
+
+export function setTheme(mode: ThemeMode): void {
+  setStorage('theme', mode)
 }

@@ -3,11 +3,12 @@ import { View, Text, ScrollView, Button, Swiper, SwiperItem } from '@tarojs/comp
 import Taro, { useLoad, useDidShow, navigateTo, setNavigationBarTitle, showModal } from '@tarojs/taro'
 import {
   getStreak,
+  isStreakActiveToday,
   getDailyUsage,
-  getRemainingFreeRounds,
   canStartPractice,
   isPro as checkIsPro,
   getProExpiry,
+  setProExpiry,
   getSubscriptionExpiry,
   getLang,
   setLang,
@@ -38,7 +39,7 @@ const i18n = {
     curriculum_badge: 'Singapore Primary 3 GEP High Ability Thinking Skills',
     gep_tagline: 'GEP High-Ability Practice',
     daily_title: 'Daily Practice Round',
-    daily_specs: '5 Questions · 5–8 Mins · Non-Routine Reasoning',
+    daily_specs: 'Non-Routine Thinking & Reasoning',
     daily_cta: 'Begin Today\'s Practice →',
     daily_complete: 'Today\'s Practice Complete! 🎉',
     daily_complete_msg: 'Great job finishing today\'s thinking set!',
@@ -55,10 +56,10 @@ const i18n = {
     pro_title: 'BrainActive Pro',
     pro_active_title: 'BrainActive Pro Active',
     pro_sub: 'Unlimited Practice · All 6 High Ability Domains · 4 Levels',
-    pro_active_sub: '👑 Pro Member Activated · Full Access',
+    pro_active_sub: 'Pro Member Activated · Full Access',
     pro_upgrade_cta: 'Upgrade to Pro',
     pro_active_cta: 'Enter Pro Zone',
-    usage_free: '🎯 {{free}} Free Round{{s}} • {{ads}} Ad Unlocks',
+    usage_free: '🎯 {{free}} Free Round{{s}} • {{ads}} Ad Unlock{{adS}}',
     usage_pro: '👑 BrainActive Pro Active • Unlimited Practice',
     usage_all_done: `✅ All ${MAX_TOTAL_DAILY_ROUNDS} Practice Rounds Completed Today`,
     progress_title: 'Your Progress Journey',
@@ -80,8 +81,11 @@ const i18n = {
     ad_confirm_ok: 'Watch Video',
     ad_confirm_cancel: 'Cancel',
     referral_title: 'Share with Friends & Family',
-    referral_sub: 'Love BrainActive? Share it with friends and family who enjoy thinking challenges.',
+    referral_sub: 'Love BrainActive? Invite P3 parents & friends to try 5 daily thinking puzzles.',
+    referral_sub_streak: 'On a {{s}}-day streak! Challenge friends to keep up.',
     referral_btn: 'Share',
+    share_challenge_cta: '🚀 Challenge a Friend',
+    share_streak_cta: 'Share Streak ›',
     tips_title: 'Thinking Skills Heuristics',
     tips: [
       { title: '⚖️ Balance & Weight Systems', desc: 'Sum all pairs together first, then subtract individual pair equations to isolate each unknown.' },
@@ -102,14 +106,14 @@ const i18n = {
   },
   zh: {
     title: 'BrainActive',
-    curriculum_badge: '新加坡小学三年级 GEP 高能力思维特训',
-    gep_tagline: 'GEP 高能力资优特训',
-    daily_title: '今日思维特训',
-    daily_specs: '5 道题 · 5–8 分钟 · 高难度思维拓展',
-    daily_cta: '开始今日特训 →',
-    daily_complete: '今日特训已完成！🎉',
+    curriculum_badge: '新加坡小学三年级 GEP 高能力思维训练',
+    gep_tagline: 'GEP 高能力思维练习',
+    daily_title: '每日思维练习',
+    daily_specs: '非套路高阶思维与推理训练',
+    daily_cta: '开始今日练习 →',
+    daily_complete: '今日练习已完成！🎉',
     daily_complete_msg: '太棒了！你已顺利完成今日思维挑战。',
-    daily_continue: '继续特训',
+    daily_continue: '继续练习',
     daily_continue_free: '📺 看广告解锁新一轮',
     daily_start_bonus: '开始额外挑战 ⚡',
     daily_come_back_tmr: '明天再来挑战新题目吧 🌙',
@@ -120,14 +124,14 @@ const i18n = {
     days_unit: '天',
     day_unit: '天',
     pro_title: 'BrainActive Pro',
-    pro_active_title: 'BrainActive Pro 专区',
-    pro_sub: '无限特训 · 涵盖全部 6 大高能力领域 · 4 级难度',
-    pro_active_sub: '👑 Pro 会员已激活 · 畅享全部特训',
-    pro_upgrade_cta: '升级为 Pro',
+    pro_active_title: 'BrainActive Pro 会员',
+    pro_sub: '无限练习 · 涵盖全部 6 大高能力领域 · 4 级难度',
+    pro_active_sub: 'Pro 会员已激活 · 畅享全部练习',
+    pro_upgrade_cta: '升级 Pro',
     pro_active_cta: '进入 Pro 专区',
     usage_free: '🎯 今日剩余 {{free}} 次免费 · {{ads}} 次广告解锁',
-    usage_pro: '👑 Pro 会员已激活 · 无限思维特训',
-    usage_all_done: `✅ 今日 ${MAX_TOTAL_DAILY_ROUNDS} 轮特训已全部完成`,
+    usage_pro: '👑 Pro 会员已激活 · 无限思维练习',
+    usage_all_done: `✅ 今日 ${MAX_TOTAL_DAILY_ROUNDS} 轮练习已全部完成`,
     progress_title: '学习进度与足迹',
     progress_weekly: '本周答题',
     progress_questions: '道题已完成',
@@ -137,18 +141,21 @@ const i18n = {
     retry_wrong: '复习错题',
     retry_wrong_sub: '针对最近做错的题目专项突破',
     extra_practice: '额外挑战可用',
-    extra_practice_sub: '观看简短视频，解锁新一轮特训',
+    extra_practice_sub: '观看简短视频，解锁新一轮练习',
     extra_practice_ready: '额外挑战已就绪！',
-    extra_practice_ready_sub: '立即开始您已解锁的额外挑战！',
-    extra_practice_limit: `今日特训次数已达上限 (${MAX_TOTAL_DAILY_ROUNDS}/${MAX_TOTAL_DAILY_ROUNDS})`,
+    extra_practice_ready_sub: '立即开始你已解锁的额外挑战！',
+    extra_practice_limit: `今日免费次数已达上限 (${MAX_TOTAL_DAILY_ROUNDS}/${MAX_TOTAL_DAILY_ROUNDS})`,
     extra_practice_limit_sub: '明天再来挑战新题目吧。',
     ad_confirm_title: '解锁额外挑战？',
-    ad_confirm_content: '观看一段简短视频即可解锁 1 次额外练习机会。您的支持是我们持续精进的动力！',
+    ad_confirm_content: '观看一段简短视频即可解锁 1 次额外练习机会。你的支持是我们持续精进的动力！',
     ad_confirm_ok: '立即观看',
     ad_confirm_cancel: '取消',
     referral_title: '分享给亲友',
-    referral_sub: '喜欢 BrainActive？分享给喜欢思维挑战的亲友们吧。',
+    referral_sub: '喜欢 BrainActive？邀请小三同学和家长一起挑战每天 5 道思维题。',
+    referral_sub_streak: '已连续打卡 {{s}} 天！快邀请好友一起挑战。',
     referral_btn: '分享',
+    share_challenge_cta: '🚀 邀请好友挑战',
+    share_streak_cta: '分享连胜 ›',
     tips_title: '核心思维方法精讲',
     tips: [
       { title: '⚖️ 天平代换与等式消元', desc: '将所有组合式相加求总和，再减去单个组合式快速求出未知量。' },
@@ -158,8 +165,8 @@ const i18n = {
       { title: '🔎 有序列举与树状排查', desc: '按固定字母或大小顺序逐一列举，做到不重复、不遗漏。' }
     ],
     feedback: '意见反馈',
-    support_email: '支持: pslehero@gmail.com',
-    website: '官网: https://pslehero.org/',
+    support_email: '支持：pslehero@gmail.com',
+    website: '官网：https://pslehero.org/',
     more_hero_title: '来自 Hero 的更多内容',
     more_hero: [
       { emoji: '🧠', name: 'P3 高能力学习指南', sub: '阅读高能力学习者的实用学习建议 · 免费' },
@@ -193,6 +200,7 @@ export default function HomePage() {
   const [showHint, setShowHint] = useState(false)
 
   const [streakCount, setStreakCount] = useState(0)
+  const [streakActiveToday, setStreakActiveToday] = useState(false)
   const [longestStreak, setLongestStreak] = useState(0)
   const [proStatus, setProStatus] = useState(false)
   const [proExpiryText, setProExpiryText] = useState('')
@@ -222,6 +230,7 @@ export default function HomePage() {
       setStorage('longest_streak', String(longest))
     }
     setStreakCount(streak)
+    setStreakActiveToday(isStreakActiveToday())
     setLongestStreak(longest)
 
     const usage = getDailyUsage()
@@ -230,29 +239,34 @@ export default function HomePage() {
     const isProMember = checkIsPro()
     setProStatus(isProMember)
 
-    const freeLeft = getRemainingFreeRounds()
+    // Actual remaining free round(s), NOT counting unlocked bonus ad rounds
+    const freeLeft = isProMember ? 999 : Math.max(0, FREE_ROUNDS_PER_DAY - usage.roundsCompleted)
     setRemainingFree(freeLeft)
 
     const adsLeft = Math.max(0, MAX_AD_ROUNDS_PER_DAY - usage.bonusRounds)
     setRemainingAds(adsLeft)
 
-    const bonusAvailable = usage.bonusRounds > 0 && usage.roundsCompleted < (FREE_ROUNDS_PER_DAY + usage.bonusRounds)
+    const bonusAvailable = !isProMember && usage.bonusRounds > 0 && usage.roundsCompleted < (FREE_ROUNDS_PER_DAY + usage.bonusRounds)
     setIsBonusReady(bonusAvailable)
 
     const exp = getProExpiry() || getSubscriptionExpiry()
     if (exp) {
-      setProExpiryText(new Date(exp).toLocaleDateString())
+      setProExpiryText(new Date(exp).toLocaleDateString(currentLang === 'zh' ? 'zh-SG' : 'en-SG'))
+    } else {
+      setProExpiryText('')
     }
 
     const wrongList = getWrongQuestions()
     setWrongCount(Array.isArray(wrongList) ? wrongList.length : 0)
 
     const history = getQuizHistory()
-    if (Array.isArray(history)) {
+    if (Array.isArray(history) && history.length > 0) {
       const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
       const recent = history.filter((a: any) => new Date(a.date).getTime() >= weekAgo)
       const totalWeeklyQuestions = recent.reduce((sum: number, a: any) => sum + (a.total || 5), 0)
       setWeeklyCount(totalWeeklyQuestions)
+    } else {
+      setWeeklyCount(0)
     }
   }
 
@@ -272,8 +286,17 @@ export default function HomePage() {
       getBrainActiveProgress(getDeviceId())
         .then(data => {
           if (data) {
-            if (data.is_pro) setProStatus(true)
-            if (data.streak_count) setStreakCount(data.streak_count)
+            if (data.is_pro) {
+              setProStatus(true)
+              if (data.pro_expiry) {
+                setProExpiry(data.pro_expiry)
+                const currentLang = getLang() || 'en'
+                setProExpiryText(new Date(data.pro_expiry).toLocaleDateString(currentLang === 'zh' ? 'zh-SG' : 'en-SG'))
+              }
+            }
+            if (data.streak_count) {
+              setStreakCount(prev => Math.max(prev, data.streak_count))
+            }
           }
         })
         .catch(() => {})
@@ -281,20 +304,22 @@ export default function HomePage() {
   })
 
   const currentStreakMessage = useMemo(() => {
-    const sgtLogical = new Date(Date.now() + (8 - 5) * 60 * 60 * 1000)
-    const dayIndex = Math.floor(sgtLogical.getTime() / 86400000) % STREAK_MESSAGES.length
+    // SGT calendar day (UTC+8), matching getLogicalSgtDay() in storage.ts
+    const sgtNow = new Date(Date.now() + 8 * 60 * 60 * 1000)
+    const dayIndex = Math.floor(sgtNow.getTime() / 86400000) % STREAK_MESSAGES.length
     return STREAK_MESSAGES[dayIndex]
   }, [])
 
   const currentDayOfWeekIndex = useMemo(() => {
-    const sgtLogical = new Date(Date.now() + (8 - 5) * 60 * 60 * 1000)
-    const d = sgtLogical.getUTCDay()
+    // SGT calendar day (UTC+8), Mon=0 .. Sun=6
+    const sgtNow = new Date(Date.now() + 8 * 60 * 60 * 1000)
+    const d = sgtNow.getUTCDay()
     return d === 0 ? 6 : d - 1
   }, [])
 
   const t = i18n[lang] || i18n.en
 
-  const isDailyRoundCompleted = !proStatus && remainingFree === 0 && !isBonusReady
+  const isDailyRoundCompleted = !proStatus && remainingFree === 0
 
   const usageSummaryText = useMemo(() => {
     if (proStatus) {
@@ -305,6 +330,7 @@ export default function HomePage() {
         .replace('{{free}}', String(remainingFree))
         .replace('{{s}}', remainingFree !== 1 ? 's' : '')
         .replace('{{ads}}', String(remainingAds))
+        .replace('{{adS}}', remainingAds !== 1 ? 's' : '')
     }
     if (isBonusReady) {
       return t.extra_practice_ready
@@ -317,7 +343,7 @@ export default function HomePage() {
 
   const motivationText = useMemo(() => {
     if (proStatus) {
-      return lang === 'en' ? '✨ Unlimited Access Active' : '✨ 无限特训已激活'
+      return lang === 'en' ? '✨ Unlimited Access Active' : '✨ 无限练习已激活'
     }
     if (isBonusReady) {
       return lang === 'en' ? '⚡ Bonus Round Ready to Start!' : '⚡ 额外挑战已就绪！'
@@ -362,7 +388,7 @@ export default function HomePage() {
     setShowAdConfirm(false)
     setIsLoadingAd(true)
     try {
-      const success = await showRewardAd()
+      const success = await showRewardAd({ isSupportOnly: proStatus, silent: true })
       setIsLoadingAd(false)
       if (success) {
         if (proStatus) {
@@ -379,7 +405,7 @@ export default function HomePage() {
           icon: 'success'
         })
       }
-    } catch (e) {
+    } catch {
       setIsLoadingAd(false)
     }
   }
@@ -425,7 +451,11 @@ export default function HomePage() {
           <View className='top-school-badge'>
             <Text className='badge-text'>🏆 {t.curriculum_badge}</Text>
           </View>
-          <View className='settings-entry' onClick={() => setShowSettings(true)}>
+          <View
+            className='settings-entry'
+            aria-label={lang === 'zh' ? '设置' : 'Settings'}
+            onClick={() => setShowSettings(true)}
+          >
             <Text className='settings-icon'>⚙️</Text>
           </View>
           <View className='title-section'>
@@ -448,6 +478,7 @@ export default function HomePage() {
       {/* Main 2-Page Horizontal Swiper */}
       <Swiper
         className={`home-swiper home-swiper-page-${currentSwiperIndex}`}
+        current={currentSwiperIndex}
         circular={false}
         indicatorDots={false}
         onChange={(e) => setCurrentSwiperIndex(e.detail.current)}
@@ -483,7 +514,8 @@ export default function HomePage() {
                 {/* 7-Day Weekly Checkbox Row */}
                 <View className='streak-week-row'>
                   {WEEK_DAYS.map((day, idx) => {
-                    const isActive = streakCount > 0 && idx > currentDayOfWeekIndex - streakCount && idx <= currentDayOfWeekIndex
+                    const lastActiveIdx = streakActiveToday ? currentDayOfWeekIndex : currentDayOfWeekIndex - 1
+                    const isActive = streakCount > 0 && idx > lastActiveIdx - streakCount && idx <= lastActiveIdx
                     return (
                       <View key={idx} className='streak-day-col'>
                         <View className={`streak-day-dot ${isActive ? 'active' : ''}`}>
@@ -499,6 +531,11 @@ export default function HomePage() {
                   <Text className='streak-goal-text'>
                     🎁 {t.next_goal} {Math.ceil((streakCount + 1) / 5) * 5} {t.days_unit}
                   </Text>
+                  {streakCount >= 2 && (
+                    <View className='streak-share-pill' onClick={() => setShowReferral(true)}>
+                      <Text className='streak-share-pill-text'>🔥 {t.share_streak_cta}</Text>
+                    </View>
+                  )}
                 </View>
               </View>
             </View>
@@ -544,6 +581,10 @@ export default function HomePage() {
                         </View>
                       </View>
                     )}
+
+                    <View className='daily5-share-cta' onClick={() => setShowReferral(true)}>
+                      <Text className='daily5-share-cta-text'>{t.share_challenge_cta}</Text>
+                    </View>
                   </View>
                 </View>
               ) : (
@@ -576,7 +617,11 @@ export default function HomePage() {
                   </Text>
                   <Text className='pro-cta-subtitle'>
                     {proStatus
-                      ? (proExpiryText ? `${t.pro_active_sub} (Until ${proExpiryText})` : t.pro_active_sub)
+                      ? (proExpiryText
+                        ? (lang === 'zh'
+                          ? `${t.pro_active_sub}（有效期至 ${proExpiryText}）`
+                          : `${t.pro_active_sub} (Until ${proExpiryText})`)
+                        : t.pro_active_sub)
                       : t.pro_sub}
                   </Text>
                 </View>
@@ -649,7 +694,14 @@ export default function HomePage() {
                 <Text className='invite-friends-emoji'>🎁</Text>
                 <View className='invite-friends-text-stack'>
                   <Text className='invite-friends-title'>{t.referral_title}</Text>
-                  <Text className='invite-friends-sub'>{t.referral_sub}</Text>
+                  <Text className='invite-friends-sub'>
+                    {streakCount >= 2
+                      ? t.referral_sub_streak.replace('{{s}}', String(streakCount))
+                      : t.referral_sub}
+                  </Text>
+                </View>
+                <View className='invite-friends-cta-pill'>
+                  <Text className='invite-friends-cta-text'>{t.referral_btn} ›</Text>
                 </View>
               </View>
             </View>
@@ -702,15 +754,18 @@ export default function HomePage() {
         </SwiperItem>
       </Swiper>
 
-      {/* Floating Bottom Pagination Indicator */}
-      <View className={`pagination-dots ${showHint ? 'swipe-hint-active' : ''}`}>
+      {/* Floating Bottom Pagination Indicator (clickable + swipe hint) */}
+      <View
+        className={`pagination-dots ${showHint ? 'swipe-hint-active' : ''}`}
+        onClick={() => setCurrentSwiperIndex(prev => (prev === 0 ? 1 : 0))}
+      >
         {currentSwiperIndex === 1 && (
           <Text className={`swipe-hint-arrow left ${showHint ? 'swipe-hint-active' : ''}`}>‹</Text>
         )}
         <Text className='swipe-helper-text'>
           {currentSwiperIndex === 0
-            ? (lang === 'en' ? 'Swipe for progress' : '滑动查看进步')
-            : (lang === 'en' ? 'Swipe back to practice' : '滑回开始练习')}
+            ? (lang === 'en' ? 'Swipe for more' : '滑动查看更多')
+            : (lang === 'en' ? 'Swipe back' : '滑回首页')}
         </Text>
         <View className={`dot ${currentSwiperIndex === 0 ? 'active' : ''}`} />
         <View className={`dot ${currentSwiperIndex === 1 ? 'active' : ''}`} />

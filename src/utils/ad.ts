@@ -6,7 +6,7 @@
 import { AdMob, RewardAdOptions, RewardAdPluginEvents, MaxAdContentRating } from '@capacitor-community/admob'
 import { Capacitor } from '@capacitor/core'
 import Taro from '@tarojs/taro'
-import { unlockBonusRound } from './storage'
+import { getLang, unlockBonusRound } from './storage'
 import {
   ADMOB_REWARDED_AD_UNIT_ID,
   ADMOB_USE_PRODUCTION_ADS
@@ -70,16 +70,34 @@ export async function preloadRewardAd(): Promise<boolean> {
 
 export const preloadAd = preloadRewardAd
 
+export interface ShowRewardAdOptions {
+  /** When true (e.g. Pro user supporting the app), do not unlock a bonus round. */
+  isSupportOnly?: boolean
+  /** Suppress the built-in unlock toast when the caller shows its own. */
+  silent?: boolean
+}
+
 let activeRewardAdPromise: Promise<boolean> | null = null
 
-async function runRewardAd(): Promise<boolean> {
+async function runRewardAd(options?: ShowRewardAdOptions): Promise<boolean> {
+  const isZh = getLang() === 'zh'
+  const isSupportOnly = Boolean(options?.isSupportOnly)
+  const silent = Boolean(options?.silent)
+
   // If in web browser / dev mode, simulate successful ad view
   if (!Capacitor.isNativePlatform()) {
-    Taro.showLoading({ title: 'Playing Bonus Video...' })
+    Taro.showLoading({ title: isZh ? '正在播放视频…' : 'Playing Video...' })
     await new Promise(r => setTimeout(r, 1200))
     Taro.hideLoading()
-    unlockBonusRound()
-    Taro.showToast({ title: 'Bonus Round Unlocked! 🎉', icon: 'success' })
+    if (!isSupportOnly) {
+      unlockBonusRound()
+      if (!silent) {
+        Taro.showToast({
+          title: isZh ? '额外挑战已解锁！⚡' : 'Bonus Round Unlocked! ⚡',
+          icon: 'success'
+        })
+      }
+    }
     return true
   }
 
@@ -99,17 +117,22 @@ async function runRewardAd(): Promise<boolean> {
     let resolveAdResult: ((success: boolean) => void) | null = null
 
     const grantBonusRound = () => {
-      if (!rewardGranted || bonusRoundGranted) return
+      if (!rewardGranted || bonusRoundGranted || isSupportOnly) return
       bonusRoundGranted = true
       unlockBonusRound()
-      Taro.showToast({ title: 'Bonus Round Unlocked! 🎉', icon: 'success' })
+      if (!silent) {
+        Taro.showToast({
+          title: isZh ? '额外挑战已解锁！⚡' : 'Bonus Round Unlocked! ⚡',
+          icon: 'success'
+        })
+      }
     }
 
     const adResult = new Promise<boolean>(resolve => {
       resolveAdResult = resolve
     })
 
-    Taro.showLoading({ title: 'Loading Video...' })
+    Taro.showLoading({ title: isZh ? '正在加载视频…' : 'Loading Video...' })
 
     rewardSub = await AdMob.addListener(
       RewardAdPluginEvents.Rewarded,
@@ -142,17 +165,21 @@ async function runRewardAd(): Promise<boolean> {
     console.error('[BrainActive AdMob] Show error:', err.message)
     if (rewardGranted) return true
     Taro.showModal({
-      title: 'Bonus Round',
-      content: 'Could not load video at this moment. Please try again later.',
+      title: isSupportOnly
+        ? (isZh ? '支持 BrainActive' : 'Support BrainActive')
+        : (isZh ? '额外挑战' : 'Bonus Round'),
+      content: isZh
+        ? '暂时无法加载视频，请稍后再试。'
+        : 'Could not load video at this moment. Please try again later.',
       showCancel: false
     })
     return false
   }
 }
 
-export function showRewardAd(): Promise<boolean> {
+export function showRewardAd(options?: ShowRewardAdOptions): Promise<boolean> {
   if (activeRewardAdPromise) return activeRewardAdPromise
-  activeRewardAdPromise = runRewardAd()
+  activeRewardAdPromise = runRewardAd(options)
   return activeRewardAdPromise.finally(() => {
     activeRewardAdPromise = null
   })

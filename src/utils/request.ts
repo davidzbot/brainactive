@@ -5,7 +5,7 @@
  */
 
 import Taro from '@tarojs/taro'
-import { getDeviceId } from './storage'
+import { getDeviceId, getLang } from './storage'
 
 const SUPABASE_URL = 'https://mqpunjvdrkqvionsjosl.supabase.co'
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1xcHVuanZkcmtxdmlvbnNqb3NsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NTk5MTYsImV4cCI6MjA5MjAzNTkxNn0.65Yda6PICedefQLGex5OuS1IOFNeJaHgBuG3mGfoI3s'
@@ -185,9 +185,12 @@ export async function askBrainActiveHero(payload: AskHeroPayload): Promise<AskHe
     return res?.data || res || { ok: false, reason: 'NO_DATA' }
   } catch (err: any) {
     console.error('[Ask Hero AI Error]', err)
+    const isZh = getLang() === 'zh'
     return {
       ok: false,
-      message: "💡 Here's a thinking tip: Look carefully at the relationships between parts of the question. Try testing each option step-by-step!"
+      message: isZh
+        ? '💡 思考小提示：仔细观察题目各部分之间的关系，试着把选项逐一代入验证！'
+        : "💡 Here's a thinking tip: Look carefully at the relationships between parts of the question. Try testing each option step-by-step!"
     }
   }
 }

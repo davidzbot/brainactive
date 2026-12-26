@@ -61,8 +61,8 @@ export default function QuotaOverlay({ isOpen, onClose, onUnlocked }: QuotaOverl
   }
 
   return (
-    <View className="quota-overlay">
-      <View className="quota-card">
+    <View className="quota-overlay" onClick={onClose}>
+      <View className="quota-card" onClick={e => e.stopPropagation()}>
         <View className="icon-badge">⚡</View>
         <Text className="title">
           {canWatch ? copy.includedTitle : copy.limitTitle}

@@ -1,6 +1,7 @@
 import React from 'react'
 import { View, Text, Button } from '@tarojs/components'
 import { TopicPerformance } from '@/utils/quizInsights'
+import { localizeTopic } from '@/utils/topics'
 import './index.scss'
 
 interface WeakAreaInsightModalProps {
@@ -20,7 +21,7 @@ const copy = {
     close: 'Got it'
   },
   zh: {
-    title: '英雄发现了值得关注的地方',
+    title: 'Hero 小提示：值得加强',
     eyebrow: '值得关注的思维领域',
     correct: '答对',
     accuracy: '正确率',
@@ -47,7 +48,7 @@ export default function WeakAreaInsightModal({
         </View>
         <Text className="weak-area-insight-eyebrow">{t.eyebrow}</Text>
         <Text className="weak-area-insight-title">{t.title}</Text>
-        <Text className="weak-area-insight-topic">{insight.topic}</Text>
+        <Text className="weak-area-insight-topic">{localizeTopic(insight.topic, lang)}</Text>
 
         <View className="weak-area-insight-metrics">
           <View className="weak-area-insight-metric">

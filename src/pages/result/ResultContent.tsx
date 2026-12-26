@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { View, Text, Button, ScrollView } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import {
@@ -10,6 +10,7 @@ import {
   getQuizHistory
 } from '@/utils/storage'
 import { Share } from '@capacitor/share'
+import { SHARE_CONFIG } from '@/config/share'
 import QuotaOverlay from '@/components/QuotaOverlay'
 import WeakAreaInsightModal from '@/components/WeakAreaInsightModal'
 import { findMeaningfulWeakArea, TopicPerformance } from '@/utils/quizInsights'
@@ -30,7 +31,12 @@ const i18n = {
     go_home: 'Back to Home',
     keep_practicing: 'Every puzzle sharpens your thinking skills.',
     perfect_score: '🎉 Perfect Score! Outstanding work!',
-    share_btn: 'Share Result',
+    share_btn: 'Challenge a Friend',
+    share_card_eyebrow: 'SHAREABLE ACHIEVEMENT',
+    share_card_sub: 'BrainActive · Singapore P3 Thinking Skills',
+    share_accuracy: 'Accuracy',
+    share_streak: 'Streak',
+    share_copy_link: 'Copy challenge text',
     time: 'Time',
     pro_unlocked_msg: 'Pro Member Active',
     pro_unlimited: 'You have unlimited thinking skills practice',
@@ -53,13 +59,18 @@ const i18n = {
     go_home: '返回首页',
     keep_practicing: '每一次练习都会让你的思维更敏捷。',
     perfect_score: '🎉 满分！表现非常出色！',
-    share_btn: '分享成绩',
+    share_btn: '邀请好友挑战',
+    share_card_eyebrow: '专属成就卡',
+    share_card_sub: 'BrainActive · 新加坡小三高能力思维',
+    share_accuracy: '正确率',
+    share_streak: '连胜',
+    share_copy_link: '复制挑战文案',
     time: '用时',
-    pro_unlocked_msg: 'Pro 会员特权已开启',
-    pro_unlimited: '您已拥有无限练习权限',
-    share_unlock: '开启无限思维训练',
-    power_up_desc: '无限挑战轮次，AI 导师专属解析与战力统计。',
-    pro_feature_cta: '开启 Pro 会员',
+    pro_unlocked_msg: 'Pro 会员已激活',
+    pro_unlimited: '你已拥有无限思维练习权限',
+    share_unlock: '解锁无限思维练习',
+    power_up_desc: '无限练习轮次、AI 导师分步解析与学习统计。',
+    pro_feature_cta: '升级 Pro',
     copied: '成绩已复制，快去分享吧！',
     no_mistakes: '全部答对，没有错题！🎉'
   }
@@ -87,6 +98,20 @@ export default function ResultContent() {
   const wrongList = getWrongQuestions()
   const wrongCount = Math.max(0, total - score)
   const percentage = total > 0 ? Math.round((score / total) * 100) : 0
+
+  // Memoize confetti specs so score count-up re-renders never flicker confetti
+  const confettiPieces = useMemo(() => {
+    const colors = ['#0284c7', '#38bdf8', '#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899']
+    return Array.from({ length: 28 }).map((_, i) => ({
+      left: `${Math.random() * 100}%`,
+      animationDelay: `${Math.random() * 1.5}s`,
+      animationDuration: `${1.8 + Math.random() * 2}s`,
+      backgroundColor: colors[i % colors.length],
+      width: `${7 + Math.random() * 8}px`,
+      height: `${7 + Math.random() * 8}px`,
+      borderRadius: Math.random() > 0.5 ? '50%' : '3px'
+    }))
+  }, [])
 
   useEffect(() => {
     setProActive(isPro())
@@ -151,7 +176,7 @@ export default function ResultContent() {
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60)
     const s = secs % 60
-    return `${m}m ${s}s`
+    return lang === 'zh' ? `${m}分 ${s}秒` : `${m}m ${s}s`
   }
 
   const handleRestart = () => {
@@ -174,21 +199,36 @@ export default function ResultContent() {
     })
   }
 
+  const buildShareText = () => {
+    const rank = getRatingText()
+    if (lang === 'zh') {
+      const streakLine = streak >= 2 ? ` · 🔥 已连续打卡 ${streak} 天` : ''
+      return `我在 BrainActive 新加坡小三高能力思维训练拿到 ${score}/${total}（${percentage}%）— ${rank}${streakLine}！\n敢来挑战今天的 5 道思维题吗？🧠\n${SHARE_CONFIG.url}`
+    }
+    const streakLine = streak >= 2 ? ` · 🔥 ${streak}-day streak` : ''
+    return `I scored ${score}/${total} (${percentage}%) on BrainActive Singapore P3 Thinking Skills — ${rank}${streakLine}!\nThink you can beat my score on today's 5 puzzles? 🧠\n${SHARE_CONFIG.url}`
+  }
+
+  const handleCopyShare = () => {
+    Taro.setClipboardData({
+      data: buildShareText(),
+      success: () => {
+        Taro.showToast({ title: t.copied, icon: 'success' })
+      }
+    })
+  }
+
   const handleShare = async () => {
-    const text = `I scored ${score}/${total} (${percentage}%) in BrainActive Singapore P3 Thinking Skills! 🧠 Practise reasoning with me.`
+    const text = buildShareText()
     try {
       await Share.share({
-        title: 'My BrainActive Score',
+        title: lang === 'zh' ? '我的 BrainActive 成就' : 'My BrainActive Achievement',
         text,
+        url: SHARE_CONFIG.url,
         dialogTitle: t.share_victory
       })
     } catch {
-      Taro.setClipboardData({
-        data: text,
-        success: () => {
-          Taro.showToast({ title: t.copied, icon: 'success' })
-        }
-      })
+      handleCopyShare()
     }
   }
 
@@ -221,19 +261,11 @@ export default function ResultContent() {
       {/* Confetti celebration for score >= 80% */}
       {showConfetti && (
         <View className="confetti-container" aria-hidden="true">
-          {Array.from({ length: 28 }).map((_, i) => (
+          {confettiPieces.map((pieceStyle, i) => (
             <View
               key={i}
               className="confetti-piece"
-              style={{
-                left: `${Math.random() * 100}%`,
-                animationDelay: `${Math.random() * 1.5}s`,
-                animationDuration: `${1.8 + Math.random() * 2}s`,
-                backgroundColor: ['#0284c7', '#38bdf8', '#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'][i % 7],
-                width: `${7 + Math.random() * 8}px`,
-                height: `${7 + Math.random() * 8}px`,
-                borderRadius: Math.random() > 0.5 ? '50%' : '3px'
-              }}
+              style={pieceStyle}
             />
           ))}
         </View>
@@ -298,10 +330,38 @@ export default function ResultContent() {
             </View>
           </View>
 
-          {/* Share Action */}
+          {/* Shareable Achievement Card */}
           <View className="result-share-container">
-            <View className="share-action-btn" onClick={handleShare}>
-              <Text className="btn-text">🎉 {t.share_btn}</Text>
+            <View className="share-preview-card">
+              <Text className="share-card-eyebrow">🧠 {t.share_card_eyebrow}</Text>
+              <Text className="share-card-rank">{getRatingText()}</Text>
+              <View className="share-card-metrics">
+                <View className="share-metric">
+                  <Text className="share-metric-value">{score}/{total}</Text>
+                  <Text className="share-metric-label">{t.score_prefix}</Text>
+                </View>
+                <View className="share-metric-divider" />
+                <View className="share-metric">
+                  <Text className="share-metric-value">{percentage}%</Text>
+                  <Text className="share-metric-label">{t.share_accuracy}</Text>
+                </View>
+                {streak > 0 && (
+                  <>
+                    <View className="share-metric-divider" />
+                    <View className="share-metric">
+                      <Text className="share-metric-value">🔥 {streak}</Text>
+                      <Text className="share-metric-label">{t.share_streak}</Text>
+                    </View>
+                  </>
+                )}
+              </View>
+              <Text className="share-card-sub">{t.share_card_sub}</Text>
+              <View className="share-action-btn" onClick={handleShare}>
+                <Text className="btn-text">🚀 {t.share_btn}</Text>
+              </View>
+              <Text className="share-copy-link" onClick={handleCopyShare}>
+                📋 {t.share_copy_link}
+              </Text>
             </View>
           </View>
         </View>

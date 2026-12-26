@@ -471,6 +471,7 @@
   page.dark & {
     background: #1e293b;
     border-color: #334155;
+    box-shadow: 0 6px 0 #0f172a;
   }
 
   &:active {
@@ -482,6 +483,9 @@
     font-weight: 900;
     color: #0284c7;
     line-height: 1;
+
+    body.dark &,
+    page.dark & { color: #38bdf8; }
   }
 }
 

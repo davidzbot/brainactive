@@ -5,7 +5,8 @@
   right: 0;
   bottom: 0;
   background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15,17 +16,25 @@
 
 .modal-card {
   background: #ffffff;
+  border: 1.5px solid #e2e8f0;
   border-radius: 28px;
   padding: 32px;
   width: 100%;
   max-width: 440px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+
+  body.dark &,
+  page.dark & {
+    background: #1e293b;
+    border-color: #334155;
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.55);
+  }
 }
 
 .modal-header {
@@ -35,10 +44,13 @@
 .modal-title {
   display: block;
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 900;
   color: #0f172a;
   line-height: 1.25;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+
+  body.dark &,
+  page.dark & { color: #f8fafc; }
 }
 
 .modal-content {
@@ -46,7 +58,10 @@
   font-size: 19px;
   line-height: 1.6;
   color: #475569;
-  margin-bottom: 30px;
+  margin-bottom: 28px;
+
+  body.dark &,
+  page.dark & { color: #cbd5e1; }
 }
 
 .btn-confirm {
@@ -56,14 +71,17 @@
   width: 100%;
   min-height: 60px;
   padding: 12px 20px;
-  background: #2563eb;
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
   color: #ffffff;
-  font-weight: 700;
-  border-radius: 12px;
+  font-weight: 800;
+  border-radius: 16px;
   font-size: 19px;
   line-height: 1.2;
   border: none;
   box-sizing: border-box;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+
+  &:active { transform: scale(0.98); }
 }
 
 .btn-cancel {
@@ -71,15 +89,24 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 56px;
+  min-height: 54px;
   margin-top: 12px;
   padding: 10px 20px;
   background: #f1f5f9;
   border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 16px;
   color: #475569;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 19px;
   line-height: 1.2;
   box-sizing: border-box;
+
+  body.dark &,
+  page.dark & {
+    background: #0f172a;
+    border-color: #334155;
+    color: #cbd5e1;
+  }
+
+  &:active { transform: scale(0.98); }
 }

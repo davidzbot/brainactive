@@ -152,6 +152,9 @@
   font-size: 19px;
   line-height: 1.35;
   color: #b91c1c;
+
+  body.dark &,
+  page.dark & { color: #fca5a5; }
 }
 
 .report-btn-send {
@@ -189,7 +192,15 @@
     border-color: #334155;
   }
 
-  .taro-text {
+  font-size: 21px;
+  font-weight: 800;
+  color: #475569;
+
+  body.dark &,
+  page.dark & { color: #cbd5e1; }
+
+  .taro-text,
+  taro-text-core {
     font-size: 21px;
     font-weight: 800;
     color: #475569;
@@ -221,8 +232,17 @@
   border-radius: 50%;
   background: #dcfce7;
   color: #15803d;
+  font-size: 46px;
+  font-weight: 900;
 
-  .taro-text {
+  body.dark &,
+  page.dark & {
+    background: #064e3b;
+    color: #86efac;
+  }
+
+  .taro-text,
+  taro-text-core {
     font-size: 46px;
     font-weight: 900;
   }

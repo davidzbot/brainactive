@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { View, Text, Button, Image, ScrollView } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
+import { Share } from '@capacitor/share'
+import { SHARE_CONFIG } from '@/config/share'
 import {
   getDeviceId,
   saveWrongQuestion,
@@ -20,6 +22,7 @@ import {
   submitBrainActiveAttempt,
   getBrainActiveAssetUrl
 } from '@/utils/request'
+import { localizeTopic, localizeLevel } from '@/utils/topics'
 import ConfirmModal from '@/components/ConfirmModal'
 import AskHeroButton from '@/components/AskHero/AskHeroButton'
 import AskHeroPanel from '@/components/AskHero/AskHeroPanel'
@@ -44,7 +47,11 @@ const QUIZ_COPY = {
     leaveTitle: 'Leave this practice round?',
     leaveContent: 'Your round score will not be saved. Questions you skip may still appear in Review Mistakes.',
     leave: 'Leave to Home',
-    stay: 'Stay'
+    stay: 'Stay',
+    challengeFriend: 'Challenge a friend',
+    challengeCopied: 'Puzzle copied — challenge a friend!',
+    challengeHeader: 'Can you solve this P3 thinking puzzle?',
+    challengeFooter: 'Try more daily puzzles on BrainActive:'
   },
   zh: {
     loading: '正在准备你的思维挑战',
@@ -62,7 +69,11 @@ const QUIZ_COPY = {
     leaveTitle: '要离开本轮练习吗？',
     leaveContent: '本轮成绩不会保存。你跳过的题目仍可能出现在错题复习中。',
     leave: '离开并返回首页',
-    stay: '留下练习'
+    stay: '留下练习',
+    challengeFriend: '考考朋友',
+    challengeCopied: '题目已复制，快去考考朋友吧！',
+    challengeHeader: '你能解出这道新加坡小三思维题吗？',
+    challengeFooter: '更多每日思维好题，来 BrainActive 试试：'
   }
 }
 
@@ -326,7 +337,7 @@ export default function QuizContent() {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
     }
-  }, [mode, topicFilter, levelFilter, router.params.limit])
+  }, [mode, topicFilter, levelFilter, router.params.limit, router.params.ids])
 
   const currentQ = questions[currentIndex]
 
@@ -380,8 +391,11 @@ export default function QuizContent() {
       if (deltaX < 0) {
         // Swipe Left -> Next question
         triggerNavigation('next')
+      } else if (isAnswerSubmitted && currentIndex > 0) {
+        // Swipe Right after answering -> Previous question
+        triggerNavigation('prev')
       } else {
-        // Swipe Right -> Skip (same as Skip button)
+        // Swipe Right before answering -> Skip (same as Skip button)
         handleSkipQuestion()
       }
     } else {
@@ -428,7 +442,7 @@ export default function QuizContent() {
       } else {
         // Last question skipped — finish the quiz
         if (timerRef.current) clearInterval(timerRef.current)
-        const allAttempts = [...attempts, skipAttempt]
+        const allAttempts = [...attempts.filter(attempt => attempt.question_id !== currentQ.id), skipAttempt]
         const correctCount = allAttempts.filter(a => a.is_correct).length
         if (mode === 'quick_test') {
           incrementDailyRounds(questions.length)
@@ -598,17 +612,19 @@ export default function QuizContent() {
       // Only append the current question's attempt if it hasn't been recorded yet
       // (it won't be in attempts if the user answered it but it's the last question)
       const alreadyRecorded = attempts.some(a => a.question_id === currentQ.id)
+      const hadFirstWrong = firstWrongSelections[currentQ.id] !== undefined
+      const isFinalCorrect = selectedOptionId === currentQ.answer
       const finalAttempts = alreadyRecorded
         ? attempts
         : [...attempts, {
             question_id: currentQ.id,
             selected_answer: selectedOptionId,
-            is_correct: selectedOptionId === currentQ.answer,
+            is_correct: isFinalCorrect,
             time_spent_ms: Date.now() - questionStartTime.current,
             topic: currentQ.topic,
             level: currentQ.level,
-            retry_count: 0,
-            first_try_correct: selectedOptionId === currentQ.answer
+            retry_count: hadFirstWrong ? 1 : 0,
+            first_try_correct: isFinalCorrect && !hadFirstWrong
           }]
       const correctCount = finalAttempts.filter(a => a.is_correct).length
       const flawless = finalAttempts.every(a => a.first_try_correct && !a.skipped)
@@ -684,12 +700,38 @@ export default function QuizContent() {
     } else {
       saveCollectedQuestion(currentQ)
       setCollected(true)
-      Taro.showToast({ title: lang === 'zh' ? '已收藏 ☆' : 'Saved to collection ★', icon: 'none' })
+      Taro.showToast({ title: lang === 'zh' ? '已收藏 ★' : 'Saved to collection ★', icon: 'none' })
     }
   }
 
   const handleExit = () => {
     setShowExitConfirm(true)
+  }
+
+  const handleSharePuzzle = async () => {
+    if (!currentQ) return
+    const opts = Array.isArray(currentQ.options)
+      ? currentQ.options.map((o: any) => `${o.id}. ${o.text}`).join('\n')
+      : ''
+    const visualNote = currentQ.visual_required && currentQ.image_path
+      ? (lang === 'zh' ? '\n（提示：本题含图形，打开 App 查看完整图片）' : '\n(Open BrainActive to view the diagram!)')
+      : ''
+    const text = `🧠 ${copy.challengeHeader}\n\n${currentQ.question}${visualNote}\n\n${opts}\n\n${copy.challengeFooter}\n${SHARE_CONFIG.url}`
+    try {
+      await Share.share({
+        title: copy.challengeHeader,
+        text,
+        url: SHARE_CONFIG.url,
+        dialogTitle: copy.challengeFriend
+      })
+    } catch {
+      Taro.setClipboardData({
+        data: text,
+        success: () => {
+          Taro.showToast({ title: copy.challengeCopied, icon: 'success' })
+        }
+      })
+    }
   }
 
   const handleConfirmExit = () => {
@@ -728,9 +770,9 @@ export default function QuizContent() {
       <View className="quiz-header">
         {/* Topic, Level and Q number */}
         <View className="meta-badges">
-          <Text className="topic-badge">{currentQ.topic || copy.reasoning}</Text>
+          <Text className="topic-badge">{localizeTopic(currentQ.topic || currentQ.domain, lang)}</Text>
           <Text className="dot-sep">•</Text>
-          <Text className="level-badge">{currentQ.level || copy.level}</Text>
+          <Text className="level-badge">{localizeLevel(currentQ.level, lang)}</Text>
           <Text className="dot-sep">•</Text>
           <Text className="q-num-badge">{currentIndex + 1} / {questions.length}</Text>
         </View>
@@ -847,6 +889,9 @@ export default function QuizContent() {
           <View className="global-home-bottom-link utility-home" onClick={handleExit}>
             <Text className="bottom-home-icon">⌂</Text>
           </View>
+          <Text className="utility-link" onClick={handleSharePuzzle}>
+            🔗 {copy.challengeFriend}
+          </Text>
           <Text className="utility-link" onClick={() => setShowReportModal(true)}>
             {lang === 'zh' ? '反馈题目问题' : 'Report question issue'}
           </Text>
